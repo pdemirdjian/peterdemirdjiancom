@@ -78,6 +78,7 @@ test.describe('SEO and Meta Tags', () => {
         .evaluateAll((links) => links.map((l) => l.getAttribute('href') ?? ''))
       expect(hrefs.length).toBeGreaterThan(0)
       for (const href of hrefs) {
+        expect(href.trim(), `${path} has a blank icon/manifest href`).not.toBe('')
         const response = await request.get(new URL(href, page.url()).toString())
         expect(response.status(), `${path} -> ${href}`).toBe(200)
       }

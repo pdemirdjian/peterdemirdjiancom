@@ -7,7 +7,7 @@
   command = "if [ \"$(git rev-parse --is-shallow-repository)\" = true ]; then git fetch --unshallow --quiet; fi && pnpm build"
 
 [build.environment]
-  HUGO_VERSION = "0.172.3"
+  HUGO_VERSION = "0.173.0"
 
 # Security Headers
 [[headers]]
@@ -33,6 +33,11 @@
 # immutable omitted: Hugo does not fingerprint static filenames
 [[headers]]
   for = "/css/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/favicon.ico"
   [headers.values]
     Cache-Control = "public, max-age=3600"
 

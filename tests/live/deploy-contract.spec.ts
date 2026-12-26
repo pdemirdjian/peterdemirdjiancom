@@ -32,6 +32,7 @@ for (const [path, status] of [
   ['/', 200],
   ['/resume/', 200],
   ['/css/style.css', 200],
+  ['/favicon.ico', 200],
   ['/404.html', 200],
   ['/does-not-exist', 404],
 ] as const) {

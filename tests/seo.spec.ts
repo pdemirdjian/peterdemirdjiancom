@@ -62,7 +62,27 @@ test.describe('SEO and Meta Tags', () => {
 
     // Check favicon exists
     const favicon = await page.locator('link[rel="icon"]')
-    await expect(favicon).toHaveAttribute('href', '/images/favicon.ico')
+    await expect(favicon).toHaveAttribute('href', '/favicon.ico')
+  })
+
+  test('should serve /favicon.ico at the site root', async ({ request }) => {
+    const response = await request.get('/favicon.ico')
+    expect(response.status()).toBe(200)
+  })
+
+  test('should resolve every icon, apple-touch-icon and manifest link', async ({ page, request }) => {
+    for (const path of ['/', '/resume/']) {
+      await page.goto(path)
+      const hrefs = await page
+        .locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')
+        .evaluateAll((links) => links.map((l) => l.getAttribute('href') ?? ''))
+      expect(hrefs.length).toBeGreaterThan(0)
+      for (const href of hrefs) {
+        expect(href.trim(), `${path} has a blank icon/manifest href`).not.toBe('')
+        const response = await request.get(new URL(href, page.url()).toString())
+        expect(response.status(), `${path} -> ${href}`).toBe(200)
+      }
+    }
   })
 
   test('should render ProfilePage JSON-LD with Person on the home page', async ({ page }) => {

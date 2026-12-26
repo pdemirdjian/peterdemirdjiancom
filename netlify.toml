@@ -37,6 +37,11 @@
     Cache-Control = "public, max-age=3600"
 
 [[headers]]
+  for = "/favicon.ico"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
   for = "/images/*.png"
   [headers.values]
     Cache-Control = "public, max-age=3600"

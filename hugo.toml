@@ -1,5 +1,5 @@
 baseURL = "https://peterdemirdjian.com"
-languageCode = "en-US"
+locale = "en-US"
 title = "Pete Demirdjian"
 enableRobotsTXT = true
 enableEmoji = true

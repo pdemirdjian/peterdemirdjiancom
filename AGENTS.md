@@ -39,7 +39,7 @@ Personal portfolio/resume website. Hugo static site, deployed to Netlify. Node/p
 
 ### Issue tracker
 
-Issues are tracked in Linear (workspace `pdemirdjian`, team `pdemirdjian`), via the Linear MCP tools. See `docs/agents/issue-tracker.md`.
+Issues are tracked in Paperclip (project `peterdemirdjiancom`), via the Paperclip tools. Linear team `PDE` is retired (history kept there); imported issues carry a link back to their Linear original. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

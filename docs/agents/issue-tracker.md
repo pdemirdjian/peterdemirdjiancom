@@ -29,7 +29,8 @@ Used by `/wayfinder`. The **map** is a single Paperclip issue with **child** iss
 
 - **Map**: a single top-level issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body.
 - **Child ticket**: a sub-issue of the map, filed in `backlog` with no assignee and labelled `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`).
-- **Blocking**: Paperclip dependencies between tickets. A ticket is unblocked when every blocker is done. If a blocker is cancelled as out of scope, remove it from the tickets it blocks, or replace it.
+- **Blocking**: Paperclip dependencies between tickets. A ticket is unblocked when every blocker is done.
+- **Out of scope**: set the ticket to cancelled, never done, because done would release the tickets it blocks. For each of those tickets, remove the dependency only if the ticket no longer needs that work; otherwise replace it with a ticket that covers it.
 - **Frontier query**: list the map's open sub-issues; drop any with an assignee or a blocker that isn't done; first in map order wins.
 - **Claim**: assign the ticket to yourself and move it out of `backlog`, the session's first write.
 - **Resolve**: comment the answer, move the ticket to done, then append a context pointer to the map's Decisions-so-far.

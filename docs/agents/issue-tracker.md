@@ -11,9 +11,9 @@ This guide covers only what is specific to this repo. For which Paperclip tool t
 - **Project**: file every issue in the **peterdemirdjiancom** project. Other repos' issues share the same company, so keep only this project's results when searching.
 - **Identifiers**: people use the key (e.g. `PET-12`); most tools take the issue's UUID, which search results include.
 - **Filing without starting work**: create the issue in `backlog`. Otherwise it can start an agent straight away.
-- **Labels**: the triage labels are `needs-triage`, `needs-info`, `ready-for-agent` and `ready-for-human`. Keep an issue's other labels when you change one.
-- **Blocking**: use Paperclip dependencies, not a note in the description. Keep the existing blockers when you add one.
-- **Close**: set the issue to done, or cancelled for wontfix, and say why in a comment or closing summary.
+- **Labels**: every project shares one set of labels, so look for an existing one before creating any. State labels are `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. Category labels are `bug`, `feature` (what `/triage` calls `enhancement`) and `improvement` (applied by hand, not by `/triage`). When the state changes, replace the state label and keep the issue's other labels.
+- **Blocking**: use Paperclip dependencies, not a note in the description. Keep the existing blockers when you add one. Only a done blocker counts as resolved; a cancelled one keeps blocking until you remove or replace it.
+- **Close**: set the issue to done. For wontfix, apply the `wontfix` label and set it to cancelled; for a duplicate, set it to cancelled and link the original. Say why in a comment or closing summary.
 
 ## When a skill says "publish to the issue tracker"
 
@@ -29,7 +29,7 @@ Used by `/wayfinder`. The **map** is a single Paperclip issue with **child** iss
 
 - **Map**: a single top-level issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body.
 - **Child ticket**: a sub-issue of the map, filed in `backlog` with no assignee and labelled `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`).
-- **Blocking**: Paperclip dependencies between tickets. A ticket is unblocked when every blocker is done.
-- **Frontier query**: list the map's open sub-issues; drop any with an open blocker or an assignee; first in map order wins.
+- **Blocking**: Paperclip dependencies between tickets. A ticket is unblocked when every blocker is done. If a blocker is cancelled as out of scope, remove it from the tickets it blocks, or replace it.
+- **Frontier query**: list the map's open sub-issues; drop any with an assignee or a blocker that isn't done; first in map order wins.
 - **Claim**: assign the ticket to yourself and move it out of `backlog`, the session's first write.
 - **Resolve**: comment the answer, move the ticket to done, then append a context pointer to the map's Decisions-so-far.

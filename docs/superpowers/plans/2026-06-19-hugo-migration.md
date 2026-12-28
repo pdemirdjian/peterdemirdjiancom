@@ -6,7 +6,7 @@
 
 **Architecture:** Hugo is a single Go binary — no package manager, no lockfile, no transitive CVEs. The build job in CI becomes Node-free. A minimal `package.json` is kept solely for Playwright integration tests (unavoidable since Playwright requires Node.js). Renovate tracks the pinned Hugo version in `netlify.toml` via GitHub Releases.
 
-**Tech Stack:** Hugo 0.163.3 (Go), Playwright 1.61.0 (tests only), Netlify (deploy), Renovate (version automation)
+**Tech Stack:** Hugo 0.163.3 (Go), Playwright (tests only; version in `package.json`), Netlify (deploy), Renovate (version automation)
 
 ---
 
@@ -624,7 +624,7 @@ await expect(h1).toHaveCount(1) // Page content heading only
     "test:debug": "playwright test --debug"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.0",
+    "@playwright/test": "<version from the current package.json>",
     "serve": "14.2.4"
   }
 }

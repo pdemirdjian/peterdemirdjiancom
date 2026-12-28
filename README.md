@@ -30,7 +30,7 @@ Node/pnpm runs the test toolchain and generates `/resume.pdf` from the built res
 
 ### Visual Regression Tests
 
-The `visual` Playwright project screenshots the home, resume and 404 pages in the light and dark themes and compares them with the baselines committed in `tests/visual.spec.ts-snapshots/`. Font rendering differs between macOS and Linux, so baselines are only generated and compared inside the official Playwright image, `mcr.microsoft.com/playwright:v1.64.1-noble`, whose tag must match `@playwright/test` in `package.json` (CI fails when they drift; Renovate bumps them together). The `visual` project is excluded from a plain `pnpm test` (`default: false`) and runs only with `--project=visual`.
+The `visual` Playwright project screenshots the home, resume and 404 pages in the light and dark themes and compares them with the baselines committed in `tests/visual.spec.ts-snapshots/`. Font rendering differs between macOS and Linux, so baselines are only generated and compared inside the official Playwright image (`mcr.microsoft.com/playwright`). CI takes the image tag from the `@playwright/test` version in `package.json`, so bumping that dependency is the only edit needed. The `visual` project is excluded from a plain `pnpm test` (`default: false`) and runs only with `--project=visual`.
 
 - **CI**: the `visual` job in `ci.yml` runs on every push and pull request. On failure, its `visual-regression` artifact holds the `-actual` and `-diff` PNGs from `test-results/` and the snapshot directory.
 - **Update baselines**: run the *Update visual baselines* workflow (`workflow_dispatch`), download its `visual-baselines` artifact, review the PNGs and commit them to `tests/visual.spec.ts-snapshots/`. The footer year changes each January and the resume's last-updated date changes whenever the resume is committed, so expect to re-baseline then.
@@ -38,7 +38,8 @@ The `visual` Playwright project screenshots the home, resume and 404 pages in th
 
   ```bash
   pnpm build
-  docker run --rm --ipc=host -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.64.1-noble \
+  image="mcr.microsoft.com/playwright:v$(node -p "require('./package.json').devDependencies['@playwright/test']")-noble"
+  docker run --rm --ipc=host -v "$PWD":/work -w /work "$image" \
     bash -c 'corepack enable && CI=1 corepack pnpm install --frozen-lockfile && CI=1 corepack pnpm exec playwright test --project=visual'
   ```
 

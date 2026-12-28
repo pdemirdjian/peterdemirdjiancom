@@ -6,6 +6,7 @@ name: Update visual baselines
 
 on:
   workflow_dispatch:
+  pull_request: # TEMPORARY, reverted before review
 
 permissions:
   contents: read

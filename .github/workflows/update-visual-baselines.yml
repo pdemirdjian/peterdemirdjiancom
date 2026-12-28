@@ -11,15 +11,35 @@ permissions:
   contents: read
 
 jobs:
+  image:
+    name: Resolve Playwright image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      playwright-image: ${{ steps.playwright.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve the Playwright image from package.json
+        id: playwright
+        run: |
+          version=$(jq -er '.devDependencies["@playwright/test"]' package.json)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::@playwright/test must be pinned to an exact version, found '$version'"
+            exit 1
+          fi
+          echo "image=mcr.microsoft.com/playwright:v${version}-noble" >> "$GITHUB_OUTPUT"
+
   update:
+    needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-    # Tag MUST match @playwright/test in package.json and the CI `visual` job;
-    # the "Check Playwright image" step fails when they drift.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      image: ${{ needs.image.outputs.playwright-image }}
       options: --ipc=host
     steps:
       # git lets Hugo read lastmod from history (enableGitInfo).
@@ -36,15 +56,6 @@ jobs:
       # user, so git refuses it ("dubious ownership") and Hugo's GitInfo fails.
       - name: Trust the workspace for git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Check Playwright image matches @playwright/test
-        run: |
-          expected="mcr.microsoft.com/playwright:v$(node -p "require('./package.json').devDependencies['@playwright/test']")-noble"
-          found=$(grep -rhoE 'mcr\.microsoft\.com/playwright:v[0-9.]+-noble' .github/workflows | sort -u)
-          if [ "$found" != "$expected" ]; then
-            echo "::error::Playwright image tags in .github/workflows ($found) must all be $expected"
-            exit 1
-          fi
 
       - name: Install Hugo
         run: |

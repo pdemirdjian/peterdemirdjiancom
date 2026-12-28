@@ -19,12 +19,25 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      # The one source of the browser jobs' image: @playwright/test's version.
+      playwright-image: ${{ steps.playwright.outputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Full history so Hugo's Lastmod comes from Git (enableGitInfo), as
         # on Netlify, rather than the checkout time.
         with:
           fetch-depth: 0
+
+      - name: Resolve the Playwright image from package.json
+        id: playwright
+        run: |
+          version=$(jq -er '.devDependencies["@playwright/test"]' package.json)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::@playwright/test must be pinned to an exact version, found '$version'"
+            exit 1
+          fi
+          echo "image=mcr.microsoft.com/playwright:v${version}-noble" >> "$GITHUB_OUTPUT"
 
       - name: Get Hugo version from netlify.toml
         run: |
@@ -74,12 +87,9 @@ jobs:
     permissions:
       contents: read
     # Baselines are generated and compared in this image only, so font
-    # rendering never differs between runs. Its tag MUST match the
-    # @playwright/test version in package.json (Renovate groups the two);
-    # the "Check Playwright image" step fails when they drift. Keep the tag in
-    # sync in update-visual-baselines.yml and the README docker command too.
+    # rendering never differs between runs.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      image: ${{ needs.lint-and-build.outputs.playwright-image }}
       options: --ipc=host
     steps:
       # actions/cache compresses with zstd when the tool is present; the
@@ -89,15 +99,6 @@ jobs:
         run: command -v zstd || (apt-get update && apt-get install -y --no-install-recommends zstd)
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Check Playwright image matches @playwright/test
-        run: |
-          expected="mcr.microsoft.com/playwright:v$(node -p "require('./package.json').devDependencies['@playwright/test']")-noble"
-          found=$(grep -rhoE 'mcr\.microsoft\.com/playwright:v[0-9.]+-noble' .github/workflows | sort -u)
-          if [ "$found" != "$expected" ]; then
-            echo "::error::Playwright image tags in .github/workflows ($found) must all be $expected"
-            exit 1
-          fi
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -133,9 +134,7 @@ jobs:
   integration-tests:
     name: Integration Tests (${{ matrix.browser }})
     needs: lint-and-build
-    # ubuntu-latest moved to 26.04 (libicu78); Playwright's WebKit build still
-    # links libicu74 and won't launch there. Pin until Playwright ships a 26.04 build.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     strategy:
@@ -145,7 +144,16 @@ jobs:
         # projects that exercise the deploy contract against the Netlify
         # emulator and verify the build output.
         browser: [chromium, firefox, webkit, deploy, build]
+    # The browser projects run in the Playwright image, which ships the browsers
+    # and their system libraries. An empty image keeps the others on the runner.
+    container:
+      image: ${{ !contains(fromJSON('["deploy", "build"]'), matrix.browser) && needs.lint-and-build.outputs.playwright-image || '' }}
+      options: --ipc=host
     steps:
+      # The build cache was saved with zstd, so restoring it needs zstd too.
+      - name: Install zstd for the build cache
+        run: command -v zstd || (apt-get update && apt-get install -y --no-install-recommends zstd)
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -167,28 +175,11 @@ jobs:
           key: build-${{ github.sha }}
           fail-on-cache-miss: true
 
-      - name: Get Playwright version
-        id: playwright-version
-        run: echo "version=$(pnpm list @playwright/test --json | jq -r '.[0].devDependencies["@playwright/test"].version')" >> $GITHUB_OUTPUT
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        if: ${{ !contains(fromJSON('["deploy", "build"]'), matrix.browser) }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ matrix.browser }}-${{ steps.playwright-version.outputs.version }}
-
-      - name: Install Playwright browser
-        if: ${{ !contains(fromJSON('["deploy", "build"]'), matrix.browser) && steps.playwright-cache.outputs.cache-hit != 'true' }}
-        run: pnpm exec playwright install ${{ matrix.browser }}
-
-      - name: Install Playwright system dependencies
-        if: ${{ !contains(fromJSON('["deploy", "build"]'), matrix.browser) }}
-        run: pnpm exec playwright install-deps ${{ matrix.browser }}
-
       - name: Run Playwright tests
-        run: pnpm exec playwright test --project=${{ matrix.browser }}
+        run: |
+          # Firefox refuses to run as root under a HOME owned by another user.
+          if [ "${{ matrix.browser }}" = firefox ]; then export HOME=/root; fi
+          pnpm exec playwright test --project=${{ matrix.browser }}
 
       - name: Upload Playwright report
         if: always()

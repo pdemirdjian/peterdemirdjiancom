@@ -54,6 +54,9 @@
     "minimumReleaseAge": "0d"
   },
   "osvVulnerabilityAlerts": true,
+  "toolSettings": {
+    "minimumReleaseAgeExcludeSecurityUpdates": true
+  },
   "separateMajorMinor": true,
   "minimumReleaseAge": "3d"
 }

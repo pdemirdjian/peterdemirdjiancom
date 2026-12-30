@@ -2,6 +2,9 @@ allowBuilds:
   '@parcel/watcher': true
   esbuild: true
 
+# 3 days, in minutes. Covers lock file maintenance, which Renovate cannot age (see renovate.json).
+minimumReleaseAge: 4320
+
 # htmlhint@1.9.2 (latest) pins glob ^13, which carries GHSA-3g3m-2fjr-6pw4
 # (glob) and GHSA-g3hv-75wg-m249 (minimatch). Drop once htmlhint ships glob >=14.0.2.
 overrides:

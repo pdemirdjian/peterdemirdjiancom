@@ -4,7 +4,7 @@
   publish = "public"
   # Hugo's :git lastmod needs real history: in a shallow clone every page gets
   # the build commit's date (PDE-253), so deepen first when Netlify cloned shallow.
-  command = "if [ \"$(git rev-parse --is-shallow-repository)\" = true ]; then git fetch --unshallow --quiet; fi && L=$(mktemp); N=absent; [ -d node_modules ] && N=present; if pnpm install --frozen-lockfile --config.minimum-release-age=5256000 --config.cache-dir=\"$(mktemp -d)\" >>\"$L\" 2>&1; then exit 1; fi; rm -rf node_modules; pnpm install --frozen-lockfile --config.cache-dir=\"$(mktemp -d)\" >>\"$L\" 2>&1 || exit 1; pnpm build && { echo \"commit=$COMMIT_REF context=$CONTEXT node_modules_before=$N pnpm=$(pnpm --version)\"; grep -E 'Lockfile|ERR_PNPM|Done in|Packages:' \"$L\"; } > public/pet237-probe.txt"
+  command = "if [ \"$(git rev-parse --is-shallow-repository)\" = true ]; then git fetch --unshallow --quiet; fi && pnpm build"
 
 [build.environment]
   HUGO_VERSION = "0.173.1"
